@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mohammed Ali Garouj, full stack engineer</title>
+<meta name="description" content="Full stack engineer in Safi, Morocco. React, NestJS, TypeScript, PostgreSQL, C and C++.">
+<meta name="theme-color" content="#060405">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<div class="glow" aria-hidden="true"></div>
+<div class="word" aria-hidden="true"><span>H</span><span>E</span><span>L</span><span>L</span><span>O</span><span>W</span><span>O</span><span>R</span><span>L</span><span>D</span></div>
+<div class="panel" aria-hidden="true"></div>
+<canvas id="net" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="bar">
+  <a class="who" href="#home"><b>Mohammed Ali Garouj</b><br>1337 student, 42 Network</a>
+  <button type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <nav id="menu" aria-label="Main">
+    <div class="links">
+      <a href="#projects">Projects</a>
+      <a href="#skills">Skills</a>
+      <a href="#process">Process</a>
+      <a href="#contact">Contact</a>
+    </div>
+    <a class="cv" href="/Mohammed_Ali_Garouj_CV.pdf" download>Download CV <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.500v9M4 7l4 4 4-4M2 14.500h12"/></svg></a>
+  </nav>
+</header>
+
+<main>
+<section class="hero" id="home" tabindex="-1" data-shape>
+  <div class="intro">
+    <h1><span class="script">I’m</span><span class="name"><span class="ln"><i>Mohammed Ali</i></span><span class="ln"><i>Garouj</i></span></span></h1>
+    <p class="role">Full stack engineer<br>React, NestJS and C / C++</p>
+    <p class="bio">I build web apps from end to end: React and TypeScript on the front, NestJS and PostgreSQL on the back, all running in Docker. At 1337 I also wrote a chat server and a Unix shell from scratch.</p>
+    <p class="place"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-7 7-12.500A7 7 0 0 0 5 9.500C5 15 12 22 12 22zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z"/></svg>Morocco or remote</p>
+  </div>
+  <aside class="side" aria-label="Current project">
+    <p class="now">Now building</p>
+    <h2><a href="https://github.com/mgarouj/clinicflow">ClinicFlow</a></h2>
+    <p>A web app that runs small clinics in Morocco, from online booking to visit results.</p>
+    <a class="more" href="https://github.com/mgarouj/clinicflow">See the code <svg class="arrow" viewBox="0 0 34 12" aria-hidden="true"><path d="M0 6h32M27 1l5 5-5 5"/></svg></a>
+  </aside>
+</section>
+
+<section class="projects" id="projects" tabindex="-1" data-shape>
+  <div class="head"><h2>My projects</h2><span class="rule"></span><a class="more" href="https://github.com/mgarouj?tab=repositories">View all projects <svg class="arrow" viewBox="0 0 34 12" aria-hidden="true"><path d="M0 6h32M27 1l5 5-5 5"/></svg></a></div>
+  <div class="track">
+    <article class="card">
+      <h3><a href="https://github.com/mgarouj/clinicflow">ClinicFlow</a></h3>
+      <p>Appointment and clinic management for small clinics in Morocco. The reception books and checks in patients, doctors write visit results, and patients book a free slot online.</p>
+      <ul aria-label="Stack"><li>TypeScript</li><li>React</li><li>NestJS</li><li>PostgreSQL</li><li>Socket.IO</li><li>Tailwind CSS</li><li>Docker</li></ul>
+    </article>
+    <article class="card">
+      <h3><a href="https://github.com/mgarouj/Inception">Inception</a></h3>
+      <p>A WordPress site and its tools in eight Docker containers, started with one command. Nginx handles HTTPS, MariaDB stores the data and Redis does the caching.</p>
+      <ul aria-label="Stack"><li>Docker Compose</li><li>Nginx</li><li>WordPress</li><li>MariaDB</li><li>Redis</li><li>Shell</li></ul>
+    </article>
+    <article class="card">
+      <h3><a href="https://github.com/mgarouj/lifetracker">LifeTracker</a></h3>
+      <p>A native Mac app for daily tasks and habits. It has a statistics dashboard, a menu bar panel for quick ticks and a desktop widget, and all the data stays on the Mac.</p>
+      <ul aria-label="Stack"><li>Swift</li><li>SwiftUI</li><li>AppKit</li><li>WidgetKit</li><li>Shell</li></ul>
+    </article>
+    <article class="card">
+      <h3><a href="https://github.com/mgarouj/ft_irc">ft_irc</a></h3>
+      <p>A chat server that handles many clients at once with a single poll() loop. It has channels, private messages and operator commands, and works with HexChat and irssi. Team of three.</p>
+      <ul aria-label="Stack"><li>CPP</li><li>TCP sockets</li><li>poll()</li><li>IRC protocol</li><li>Make</li></ul>
+    </article>
+    <article class="card">
+      <h3><a href="https://github.com/mgarouj/minishell">minishell</a></h3>
+      <p>A small version of Bash, written from scratch. It handles pipes, redirections, heredocs, variables and signals, with exit codes like Bash. Team of two.</p>
+      <ul aria-label="Stack"><li>C</li><li>GNU Readline</li><li>Unix processes</li><li>Signals</li><li>Make</li></ul>
+    </article>
+    <article class="card">
+      <h3><a href="https://github.com/mgarouj/philosopher">philosophers</a></h3>
+      <p>The Dining Philosophers problem: each philosopher is a thread and each fork is a mutex. A monitor watches the table, and the locks prevent deadlocks and data races.</p>
+      <ul aria-label="Stack"><li>C</li><li>POSIX threads</li><li>Mutexes</li><li>Make</li></ul>
+    </article>
+    <article class="card">
+      <h3><a href="https://github.com/mgarouj/cub3d">cub3D</a></h3>
+      <p>A 3D maze you walk through in first person, drawn with raycasting and inspired by Wolfenstein 3D. Work in progress: I am learning the technique before building the full game.</p>
+      <ul aria-label="Stack"><li>C</li><li>MiniLibX</li><li>Raycasting</li></ul>
+    </article>
+  </div>
+</section>
+
+<section class="about" id="skills" tabindex="-1" data-shape>
+  <div class="col">
+    <h2>Education and skills</h2>
+    <h3>Education</h3>
+    <div class="edu"><p><b>Software engineering, 42 Common Core</b><br>1337 Coding School (UM6P), Khouribga</p><span>2024 – 2026</span></div>
+    <p class="note">No teachers and no lectures. You build a project, other students read your code, and you defend it.</p>
+    <h3>Skills</h3>
+    <ul class="pills"><li>NestJS</li><li>TypeScript</li><li>PostgreSQL</li><li>C</li><li>C++</li><li>Docker</li><li>Nginx</li><li>REST APIs</li><li>WebSockets</li><li>React</li><li>Django</li><li>Python</li><li>Bash</li><li>Linux</li><li>Git</li></ul>
+  </div>
+</section>
+
+<section class="process" id="process" tabindex="-1" data-shape>
+  <h2>Work process</h2>
+  <ol>
+    <li><b>01</b><div><h3>Understand</h3><p>Read the need and the limits before writing code.</p></div></li>
+    <li><b>02</b><div><h3>Model</h3><p>Design the data, the roles and the API.</p></div></li>
+    <li><b>03</b><div><h3>Build</h3><p>Write small modules that are easy to review.</p></div></li>
+    <li><b>04</b><div><h3>Test</h3><p>Check it with automated tests and code review.</p></div></li>
+    <li><b>05</b><div><h3>Ship</h3><p>Package it with Docker so it runs the same anywhere.</p></div></li>
+  </ol>
+</section>
+
+<section class="quote" data-shape>
+  <blockquote>I like to know what happens below the framework: sockets, processes and memory.</blockquote>
+  <p class="script">Mohammed Ali</p>
+</section>
+
+<section class="contact" id="contact" tabindex="-1" data-shape>
+  <div>
+    <h2>Let’s work<br>together</h2>
+    <p>I’m looking for a full stack internship or a junior role, in Morocco or remote.</p>
+    <div class="actions"><a class="cta" href="https://www.linkedin.com/in/mohammed-ali-garouj-0b4000356/">Message me on LinkedIn</a><a class="cta cv" href="/Mohammed_Ali_Garouj_CV.pdf" download>Download CV <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.500v9M4 7l4 4 4-4M2 14.500h12"/></svg></a></div>
+  </div>
+  <ul>
+    <li class="me"><span class="initials" aria-hidden="true">MG</span><p><b>Mohammed Ali Garouj</b>Full stack engineer</p></li>
+    <li><a href="https://www.linkedin.com/in/mohammed-ali-garouj-0b4000356/"><span>LinkedIn</span>Mohammed Ali Garouj</a></li>
+    <li><a href="https://github.com/mgarouj"><span>GitHub</span>mgarouj</a></li>
+    <li><a href="https://profile.intra.42.fr/users/mgarouj"><span>42 profile</span>mgarouj</a></li>
+    <li><p><span>Based in</span>Safi, Morocco</p></li>
+  </ul>
+</section>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
