@@ -118,7 +118,7 @@ export function createSpider(net) {
   function poke(x, y, still) {
     if (!ready || flee || gone) return false;
     const c = Math.cos(head), s = Math.sin(head), px = x - pos.x, py = H - y - pos.y - 13 * k, along = clamp(px * c + py * s, -52 * k, 14 * k);
-    if (Math.hypot(px - c * along, py - s * along) > 40 * k) return false;
+    if (Math.hypot(px - c * along, py - s * along) > (W <= 860 ? 40 : 29) * k) return false;
     scared = performance.now(); if (still) { hide(); return true; }
     const out = 230 * k, exits = [[pos.x, [-out, pos.y]], [W - pos.x, [W + out, pos.y]], [pos.y, [pos.x, -out]], [H - pos.y, [pos.x, H + out]]].sort((a, b) => a[0] - b[0]);
     flee = exits[0][1]; return true;
@@ -138,11 +138,12 @@ export function createSpider(net) {
     legs.forEach((l) => { l.knot = -1; }); legs.forEach((l) => { grip(l, ...want(l, 0)); [l.x, l.y] = hold(l); l.z = 0; l.t = 1; }); pose();
   }
 
+  // Call net.track() first in each frame.
   // pointer: { x, y } from -1 to 1 or null, section: 0 to 5, scroll: pixels per second, down is positive,
   // cards: the box of the project cards, which would hide it, so it runs along their edge instead
   function update(dt, pointer, section, scroll, cards) {
     if (gone) return;
-    dt = Math.min(dt, 0.05); clock += dt; size(); net.track();
+    dt = Math.min(dt, 0.05); clock += dt; size();
     if (!ready) { pos.x = from === null ? rest(0)[0] : from; from = null; pos.y = H + 120 * k; topX = pos.x; drop = 1; ready = true; legs.forEach((l) => { grip(l, ...want(l, 0)); [l.x, l.y] = hold(l); }); }
     // It heads for the pointer, and runs ahead in the direction you scroll.
     lead += (clamp(-scroll * 0.16, -H * 0.3, H * 0.3) - lead) * (1 - Math.exp(-dt * 5));
@@ -151,7 +152,7 @@ export function createSpider(net) {
     let edged = false;
     if (cards && W > 860) { const up = H - cards.top + 50 * k, down = H - cards.bottom - 52 * k; if (ty < up && ty > down) { const roomUp = up < H - 90, roomDown = down > 20; if (roomUp && (!roomDown || up - ty < ty - down)) { ty = up; edged = true; } else if (roomDown) { ty = down; edged = true; } } }
     if (flee) [tx, ty] = flee;
-    const dx = tx - pos.x, dy = ty - pos.y, far = Math.hypot(dx, dy) || 1, stop = pointer && !edged ? 58 * k : 8;
+    const dx = tx - pos.x, dy = ty - pos.y, far = Math.hypot(dx, dy) || 1, stop = pointer && !edged ? 86 * k : 8;
     if (far > stop + 34 * k || Math.abs(lead) > 30 || flee) moving = true; if (far < stop) moving = false;
     const go = flee ? 1450 * k : moving ? clamp((far - stop) * 4.5, 0, (W <= 860 ? 520 : 860) * k) : 0, ease = 1 - Math.exp(-dt * 9);
     vel.x += ((dx / far) * go - vel.x) * ease; vel.y += ((dy / far) * go - vel.y) * ease;

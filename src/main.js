@@ -7,6 +7,7 @@ import Lenis from 'lenis';
 import { createNet } from './net.js';
 import { createNav } from './nav.js';
 import { createSpider } from './spider.js';
+import { createTrail } from './trail.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
@@ -14,6 +15,8 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = gsap.utils.clamp(0, 1), root = document.documentElement;
 let net = null;
 try { net = createNet($('#net')); net.spider = createSpider(net); } catch (e) { console.warn('WebGL is not available, so the net is off.', e); }
+
+const trail = calm ? null : createTrail($('#trail'));
 
 let lenis = null;
 if (!calm) {
@@ -69,12 +72,39 @@ addEventListener('pointermove', (e) => {
   if (!mouse.on) { mouse.x = mouse.tx; mouse.y = mouse.ty; mouse.on = true; }
 }, { passive: true });
 document.addEventListener('pointerleave', () => { mouse.on = false; });
-addEventListener('pointerdown', (e) => {
-  if (net) net.spider.poke(e.clientX, e.clientY, calm);
-  if (!net || calm) return;
-  net.u.uPulseAt.value.set((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2);
+const wave = (x, y) => {
+  net.u.uPulseAt.value.set((x / innerWidth) * 2 - 1, 1 - (y / innerHeight) * 2);
   gsap.fromTo(net.u.uPulse, { value: 0.002 }, { value: 1, duration: 1.5, ease: 'power2.out', overwrite: true, onComplete: () => { net.u.uPulse.value = 0; } });
+};
+// Links, cards and the menu keep their clicks, and small text can still be selected. Everywhere else the net is free to grab.
+const open = (el, x, y) => {
+  if (!el.closest || el.closest('a,button,.bar,.card')) return false;
+  const text = el.closest('p,li,h3'); if (!text) return true;
+  const r = document.createRange(); r.selectNodeContents(text);
+  return ![...r.getClientRects()].some((b) => x > b.left - 4 && x < b.right + 4 && y > b.top && y < b.bottom);
+};
+let pull = null;
+addEventListener('pointerdown', (e) => {
+  if (!net) return;
+  net.spider.poke(e.clientX, e.clientY, calm);
+  if (calm) return;
+  wave(e.clientX, e.clientY);
+  if (pull || !e.isPrimary || e.button || !open(e.target, e.clientX, e.clientY) || !net.grab(e.clientX, e.clientY)) return;
+  pull = { id: e.pointerId, x: e.clientX, y: e.clientY, spot: { x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2 } };
+  root.classList.add('pulling');
 });
+const letGo = (e) => {
+  if (!pull || (e.pointerId !== undefined && e.pointerId !== pull.id)) return;
+  const { x, y } = pull; pull = null; root.classList.remove('pulling');
+  if (net.release() > 0.15) { wave(x, y); trail.burst(x, y); }
+};
+addEventListener('pointermove', (e) => {
+  if (!pull || e.pointerId !== pull.id) return;
+  if (!e.buttons) { letGo(e); return; }
+  pull.x = e.clientX; pull.y = e.clientY; net.drag(pull.x, pull.y);
+}, { passive: true });
+addEventListener('pointerup', letGo); addEventListener('pointercancel', letGo); addEventListener('blur', letGo);
+document.addEventListener('selectstart', (e) => { if (pull) e.preventDefault(); });
 addEventListener('click', (e) => { if (net && net.spider.call(e.clientX, e.clientY)) getSelection().removeAllRanges(); });
 // Follow the canvas itself: on phones the window can report a wider size while the page is still loading.
 if (net) new ResizeObserver(() => net.resize($('#net').clientWidth, $('#net').clientHeight)).observe($('#net'));
@@ -82,6 +112,7 @@ if (net) new ResizeObserver(() => net.resize($('#net').clientWidth, $('#net').cl
 const sections = $$('[data-shape]'), quote = $('.quote'), panel = $('.panel'), cards = $('.track');
 // Where the red light sits behind each section: x %, y %, strength
 const LIGHT = [[58, 42, 0.6], [20, 95, 0.75], [80, 50, 0.6], [50, 50, 0.45], [50, 50, 0], [72, 85, 0.85]];
+const clampPull = gsap.utils.clamp(-0.6, 0.6);
 let lastY = scrollY, pace = 0;
 gsap.ticker.add((time, delta) => {
   const vh = innerHeight, vw = innerWidth;
@@ -94,18 +125,23 @@ gsap.ticker.add((time, delta) => {
   const q = quote.getBoundingClientRect(), seen = q.top < vh && q.bottom > 0, open = Math.min(clamp((vh - q.top) / (vh * 0.8)), clamp(q.bottom / (vh * 0.8)));
   const side = (1 - open) * vw * 0.36, top = Math.max(0, q.top), bot = Math.min(vh, q.bottom);
   panel.style.visibility = seen ? 'visible' : 'hidden'; if (seen) panel.style.clipPath = `inset(${top}px ${side}px ${vh - bot}px ${side}px)`;
+  if (trail) trail.update(delta / 1000, mouse.on && !mouse.touch && !pull ? { x: (mouse.tx + 1) * vw / 2, y: (1 - mouse.ty) * vh / 2 } : null, seen && mouse.on && (1 - mouse.ty) * vh / 2 > top && (1 - mouse.ty) * vh / 2 < bot);
   if (!net) return;
   const u = net.u, d = net.dpr;
   if (seen) u.uPanel.value.set(side * d, (vh - bot) * d, (vw - side) * d, (vh - top) * d); else u.uPanel.value.set(-1, -1, -1, -1);
   mouse.x += (mouse.tx - mouse.x) * 0.12; mouse.y += (mouse.ty - mouse.y) * 0.12;
   u.uMouse.value.set(mouse.on ? mouse.x : 9, mouse.on ? mouse.y : 9);
-  u.uLook.value.x += ((mouse.on ? mouse.x * 0.6 : 0) - u.uLook.value.x) * 0.06; u.uLook.value.y += ((mouse.on ? -mouse.y * 0.26 : 0) - u.uLook.value.y) * 0.06;
+  // While he is pulled, the net person turns further towards the hand.
+  const tugX = pull ? clampPull((pull.x - pull.spot.x * vw / 2 - vw / 2) / vh) : 0, tugY = pull ? clampPull((pull.y - (1 - pull.spot.y) * vh / 2) / vh) : 0;
+  u.uLook.value.x += ((mouse.on ? mouse.x * 0.6 : 0) + tugX * 0.7 - u.uLook.value.x) * 0.06; u.uLook.value.y += ((mouse.on ? -mouse.y * 0.26 : 0) + tugY * 0.4 - u.uLook.value.y) * 0.06;
   u.uTime.value = calm ? 0 : time; u.uTravel.value = ride * 9; u.uSpin.value = calm ? 0 : scrollY * 0.0012;
   net.setShape(calm ? Math.round(s) : s);
   // After a tap the spider visits the spot, then goes back to its place.
   const dt = Math.max(1, delta) / 1000; pace += ((scrollY - lastY) / dt - pace) * 0.25; lastY = scrollY;
-  if (calm) net.spider.sit(Math.round(s));
-  else if (u.uReveal.value > 0.95) net.spider.update(dt, mouse.on && !(mouse.touch && performance.now() - mouse.at > 2500) ? { x: mouse.tx, y: mouse.ty } : null, s, pace, cards.getBoundingClientRect());
+  if (calm) net.spider.sit(Math.round(s)); else net.track(dt);
+  if (!calm && !mouse.touch) root.classList.toggle('can-pull', mouse.on && !pull && net.near((mouse.tx + 1) * vw / 2, (1 - mouse.ty) * vh / 2) >= 0);
+  // The spider holds on where it is while you pull.
+  if (!calm && u.uReveal.value > 0.95) net.spider.update(dt, pull ? pull.spot : mouse.on && !(mouse.touch && performance.now() - mouse.at > 2500) ? { x: mouse.tx, y: mouse.ty } : null, s, pace, cards.getBoundingClientRect());
   net.render();
 });
 document.fonts.ready.then(() => ScrollTrigger.refresh());

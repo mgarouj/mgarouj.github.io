@@ -36,7 +36,7 @@ const SHAPES = [
 
 const vert = /* glsl */`
 attribute vec3 p1, p2, p3, p4, p5, nrm; attribute vec2 grid; attribute float major;
-uniform float uW[6], uTime, uShake, uReveal, uTravel, uSpin, uAspect, uPulse; uniform vec2 uMouse, uLook, uPulseAt; uniform vec4 uBust; uniform vec3 uGlobe, uSpider;
+uniform float uW[6], uTime, uShake, uReveal, uTravel, uSpin, uAspect, uPulse; uniform vec2 uMouse, uLook, uPulseAt; uniform vec4 uBust; uniform vec3 uGlobe, uSpider; uniform vec4 uGrab[3]; uniform vec3 uPull[3];
 varying float vA, vHot, vLight;
 mat3 ry(float a){float c=cos(a),s=sin(a);return mat3(c,0,-s,0,1,0,s,0,c);} mat3 rx(float a){float c=cos(a),s=sin(a);return mat3(1,0,0,0,c,s,0,-s,c);}
 void main(){
@@ -56,8 +56,10 @@ void main(){
   float hot=q.w>0.?exp(-dist*dist*9.):0.;
   float ring=length((uPulseAt-n)*vec2(uAspect,1.))-uPulse*3.; float wave=exp(-ring*ring*60.)*(1.-uPulse)*step(.001,uPulse);
   vec2 sd=(uSpider.xy-n)*vec2(uAspect,1.); float web=exp(-dot(sd,sd)*20.)*uSpider.z;
-  float grab=(1.-uW[0]*.86);
+  float grab=(1.-uW[0]*.86); vec3 o=mv.xyz; float tug=0.;
   mv.xy+=vec2(m.x,m.y)*hot*.62*grab; mv.z+=(hot*.42+wave*.5)*grab;
+  // Threads near a grabbed knot go with it, less and less with distance.
+  for(int i=0;i<3;i++){float far=length(o-uGrab[i].xyz)*uGrab[i].w; float k=exp(-(sqrt(far*far+.0025)-.05)*5.); mv.xyz+=uPull[i]*k; tug+=k*length(uPull[i])*uGrab[i].w;}
   gl_Position=projectionMatrix*mv;
   vec3 nn=normalize(look*nrm); vec3 vd=normalize(-mv.xyz);
   float rim=pow(1.-abs(dot(nn,vd)),1.6), key=max(0.,dot(nn,normalize(vec3(-.75,.35,.55))));
@@ -66,7 +68,7 @@ void main(){
   float mx=mix(major,1.,uW[0]*uW[0]);
   float rev=smoothstep(0.,.12,uReveal*1.15-grid.y);
   float low=mix(1.,smoothstep(1.,.8,grid.y),uW[0]);
-  vA=mx*mix(fog,1.,uW[0])*rev*low; vHot=clamp(hot+wave+web*.14,0.,1.);
+  vA=mx*mix(fog,1.,uW[0])*rev*low; vHot=clamp(hot+wave+web*.14+min(tug*1.5,.8),0.,1.);
   #ifdef POINTS
   gl_PointSize=(1.6+vHot*5.)*POINTS*(1.-uW[0]);
   #endif
@@ -108,7 +110,7 @@ export function createNet(canvas) {
   for (let j = 0; j <= V; j++) { const a = j * W, b = a + U, n = new THREE.Vector3().fromBufferAttribute(nr, a).add(new THREE.Vector3().fromBufferAttribute(nr, b)).normalize(); nr.setXYZ(a, n.x, n.y, n.z); nr.setXYZ(b, n.x, n.y, n.z); }
   geo.setAttribute('nrm', nr);
 
-  const u = { uW: { value: [1, 0, 0, 0, 0, 0] }, uTime: { value: 0 }, uShake: { value: 0 }, uReveal: { value: 0 }, uTravel: { value: 0 }, uSpin: { value: 0 }, uAspect: { value: 1 }, uPulse: { value: 0 }, uMouse: { value: new THREE.Vector2(9, 9) }, uLook: { value: new THREE.Vector2() }, uPulseAt: { value: new THREE.Vector2() }, uBust: { value: new THREE.Vector4(0, 0, 0, 1) }, uGlobe: { value: new THREE.Vector3() }, uSpider: { value: new THREE.Vector3(0, 0, 0) }, uAlpha: { value: 1 }, uSolid: { value: 1 }, uPanel: { value: new THREE.Vector4(-1, -1, -1, -1) } };
+  const u = { uW: { value: [1, 0, 0, 0, 0, 0] }, uTime: { value: 0 }, uShake: { value: 0 }, uReveal: { value: 0 }, uTravel: { value: 0 }, uSpin: { value: 0 }, uAspect: { value: 1 }, uPulse: { value: 0 }, uMouse: { value: new THREE.Vector2(9, 9) }, uLook: { value: new THREE.Vector2() }, uPulseAt: { value: new THREE.Vector2() }, uBust: { value: new THREE.Vector4(0, 0, 0, 1) }, uGlobe: { value: new THREE.Vector3() }, uSpider: { value: new THREE.Vector3(0, 0, 0) }, uGrab: { value: [0, 1, 2].map(() => new THREE.Vector4(0, 0, 0, 1)) }, uPull: { value: [0, 1, 2].map(() => new THREE.Vector3()) }, uAlpha: { value: 1 }, uSolid: { value: 1 }, uPanel: { value: new THREE.Vector4(-1, -1, -1, -1) } };
   const mat = (defines, extra) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: vert, fragmentShader: frag, transparent: true, depthWrite: false, defines, ...extra });
   const solidMat = mat({ SOLID: 1 }, { depthWrite: true, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 });
   const solid = new THREE.Mesh(geo, solidMat);
@@ -125,9 +127,39 @@ export function createNet(canvas) {
 
   // The same sums as the vertex shader, for the knots only, so the spider knows where it can put its feet.
   const src = [geo.getAttribute('position'), ...[1, 2, 3, 4, 5].map((s) => geo.getAttribute('p' + s))].map((a) => a.array), nrm = nr.array;
-  const K = { count: knots.length, xy: new Float32Array(knots.length * 2), seen: new Uint8Array(knots.length) };
-  function track() {
-    const { sin, cos, exp, sqrt } = Math, w = u.uW.value, t = u.uTime.value, sh = u.uShake.value * 0.55, B = u.uBust.value, G = u.uGlobe.value, mo = u.uMouse.value, asp = u.uAspect.value, f = 1 / Math.tan(17.5 * Math.PI / 180), grab = 1 - w[0] * 0.86;
+  const K = { count: knots.length, xy: new Float32Array(knots.length * 2), seen: new Uint8Array(knots.length) }, view = new Float32Array(knots.length * 3);
+  // Three pulls at most: the one in the hand, and older ones still swinging back.
+  const LENS = 1 / Math.tan(17.5 * Math.PI / 180), pulls = [0, 1, 2].map(() => ({ knot: -1, held: false, dx: 0, dy: 0, v: new THREE.Vector3() })), goal = new THREE.Vector3();
+  let hand = null, turn = 0;
+  const near = (x, y) => {
+    const reach = u.uW.value[0] > 0.5 ? 38 : 80; let best = -1, d = reach * reach;
+    for (let i = 0; i < K.count; i++) { if (!K.seen[i]) continue; const a = K.xy[i * 2] - x, b = api.h - K.xy[i * 2 + 1] - y, e = a * a + b * b; if (e < d) { d = e; best = i; } }
+    return best;
+  };
+  // x and y are in page pixels from the top left
+  function grab(x, y) {
+    const knot = near(x, y); if (knot < 0) return false;
+    turn = (turn + 1) % 3; hand = pulls[turn]; Object.assign(hand, { knot, held: true, dx: 0, dy: 0, x, y }); hand.v.set(0, 0, 0); u.uPull.value[turn].set(0, 0, 0); return true;
+  }
+  const drag = (x, y) => { if (hand) { hand.dx = (x - hand.x) * 2 / api.h; hand.dy = (hand.y - y) * 2 / api.h; } };
+  // Lets go and says how far the net was stretched, in half screen heights
+  const release = () => { if (!hand) return 0; const i = pulls.indexOf(hand); hand.held = false; hand = null; return u.uPull.value[i].length() * u.uGrab.value[i].w; };
+  function swing(dt) {
+    pulls.forEach((p, i) => {
+      if (p.knot < 0) return;
+      const at = u.uGrab.value[i], P = u.uPull.value[i], o = p.knot * 3, X = view[o], Y = view[o + 1], Z = view[o + 2], deep = Math.max(0.8, -Z); at.set(X, Y, Z, (LENS / deep) * (api.w <= 860 ? 1.6 : 1));
+      if (p.held) {
+        // It follows the hand, then gets harder to stretch. The end also comes towards the viewer, so it stays in front of the body.
+        const far = Math.hypot(p.dx, p.dy), soft = 1 / Math.cbrt(1 + (far / 0.95) ** 3), z = Math.min(0.3 * far * soft * deep / LENS, deep * 0.22), s = (deep - z) / deep, wide = (deep - z) / LENS;
+        goal.set(X * s + p.dx * soft * wide - X, Y * s + p.dy * soft * wide - Y, z); P.lerp(goal, 1 - Math.exp(-dt * 24));
+      } else {
+        for (let left = dt; left > 0; left -= 1 / 120) { const h = Math.min(left, 1 / 120); p.v.addScaledVector(P, -190 * h).multiplyScalar(Math.exp(-6 * h)); P.addScaledVector(p.v, h); }
+        if (P.length() < 0.002 && p.v.length() < 0.02) { P.set(0, 0, 0); p.knot = -1; }
+      }
+    });
+  }
+  function track(dt = 0) {
+    const { sin, cos, exp, sqrt } = Math, w = u.uW.value, t = u.uTime.value, sh = u.uShake.value * 0.55, B = u.uBust.value, G = u.uGlobe.value, mo = u.uMouse.value, asp = u.uAspect.value, f = LENS, grab = 1 - w[0] * 0.86;
     const s2 = u.uSpin.value + t * 0.12, c2 = cos(s2), n2 = sin(s2), s3 = u.uSpin.value * 0.6 + t * 0.05, c3 = cos(s3), n3 = sin(s3), c5 = cos(-t * 0.14), n5 = sin(-t * 0.14), a35 = cos(0.35), b35 = sin(0.35), a42 = cos(0.42), b42 = sin(0.42);
     for (let i = 0; i < K.count; i++) {
       const k = knots[i], o = k * 3, gx = grid[k * 2], gy = grid[k * 2 + 1]; let X = 0, Y = 0, Z = 0, ok = 1;
@@ -142,10 +174,15 @@ export function createNet(canvas) {
       if (w[4]) { const p = src[4], x = p[o], y = p[o + 1]; X += w[4] * x; Y += w[4] * y; Z += w[4] * (0.42 * sin(x * 1.1 + t * 0.8) * cos(y * 0.9 - t * 0.5) + 0.2 * sin(y * 2 + t)); }
       if (w[5]) { const p = src[5], x = c5 * p[o] + n5 * p[o + 2], z = c5 * p[o + 2] - n5 * p[o], y = p[o + 1] + 0.05 * sin(sqrt(p[o] * p[o] + p[o + 2] * p[o + 2]) * 4 - t * 2); X += w[5] * (x + G.x * 0.45); Y += w[5] * (a42 * y - b42 * z - 0.35); Z += w[5] * (b42 * y + a42 * z); }
       if (sh) { const g = gx * TAU, h = gy * TAU; X += sin(h * 2 + g + t * 0.6) * sh; Y += cos(g * 2 - h * 1.5 + t * 0.5) * sh; Z += sin(g * 3 + h * 2) * sh; }
-      Z -= 7; if (Z > -0.8 || (w[0] < 0.5 && Z < -17) || u.uReveal.value * 1.15 < gy + 0.1) ok = 0;
+      Z -= 7; view[i * 3] = X; view[i * 3 + 1] = Y; view[i * 3 + 2] = Z; K.seen[i] = ok; if (Z > -0.8 || (w[0] < 0.5 && Z < -17) || u.uReveal.value * 1.15 < gy + 0.1) K.seen[i] = 0;
+    }
+    swing(Math.min(dt, 0.05));
+    for (let i = 0; i < K.count; i++) {
+      const vx = view[i * 3], vy = view[i * 3 + 1], vz = view[i * 3 + 2]; let X = vx, Y = vy, Z = vz;
       const mx = (mo.x - (f / asp) * X / -Z) * asp, my = mo.y - f * Y / -Z, hot = exp(-(mx * mx + my * my) * 9);
       X += mx * hot * 0.62 * grab; Y += my * hot * 0.62 * grab; Z += hot * 0.42 * grab;
-      const nx = (f / asp) * X / -Z, ny = f * Y / -Z; K.xy[i * 2] = (nx + 1) * 0.5 * api.w; K.xy[i * 2 + 1] = (ny + 1) * 0.5 * api.h; K.seen[i] = ok && nx > -1.05 && nx < 1.05 && ny > -1.05 && ny < 1.05 ? 1 : 0;
+      for (let g = 0; g < 3; g++) { if (pulls[g].knot < 0) continue; const a = u.uGrab.value[g], P = u.uPull.value[g], x = vx - a.x, y = vy - a.y, z = vz - a.z, k = exp(-(sqrt((x * x + y * y + z * z) * a.w * a.w + 0.0025) - 0.05) * 5); X += P.x * k; Y += P.y * k; Z += P.z * k; }
+      const nx = (f / asp) * X / -Z, ny = f * Y / -Z; K.xy[i * 2] = (nx + 1) * 0.5 * api.w; K.xy[i * 2 + 1] = (ny + 1) * 0.5 * api.h; if (Z > -0.5 || nx < -1.05 || nx > 1.05 || ny < -1.05 || ny > 1.05) K.seen[i] = 0;
     }
   }
 
@@ -157,7 +194,7 @@ export function createNet(canvas) {
     u.uGlobe.value.set(phone ? 0 : half * 0.52, 0, phone ? 0.62 : 1);
   };
   const api = {
-    u, resize, dpr, track, knots: K, w: 1, h: 1, spider: null,
+    u, resize, dpr, track, near, grab, drag, release, pulling: () => (hand ? hand : null), knots: K, w: 1, h: 1, spider: null,
     setShape(s) {
       const i = Math.min(4, Math.floor(s)), f0 = s - i, f = f0 * f0 * (3 - 2 * f0), w = u.uW.value;
       w.fill(0); w[i] = 1 - f; w[i + 1] = f; u.uShake.value = Math.sin(f * Math.PI);
